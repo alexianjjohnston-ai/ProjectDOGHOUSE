@@ -57,7 +57,36 @@ Then open http://localhost:25565.
 - **Start at boot:** in an elevated PowerShell, run `scripts\install-task.ps1`. This registers a scheduled task that restarts the server if it crashes.
 - **Update from GitHub:** run `scripts\update.ps1`. It pulls, installs, builds, migrates and restarts.
 
-The server listens on `127.0.0.1` only. To make it reachable from other machines, put an HTTPS reverse proxy or tunnel in front of it, set `PUBLIC_ORIGIN` to the public `https://` address, and set `COOKIE_SECURE=true`.
+The server listens on `127.0.0.1` only. To let other people reach it, see *Share with other devs* below.
+
+## Share with other devs (Cloudflare Tunnel, free)
+
+The site runs on the host PC and Cloudflare gives it a public `https://` address. The server stays on `127.0.0.1`, and no router ports need opening.
+
+**Quick share** (no account needed; the address changes on every run):
+
+```powershell
+winget install Cloudflare.cloudflared
+npm start
+powershell -ExecutionPolicy Bypass -File scripts\share.ps1
+```
+
+Run `share.ps1` in a second window while `npm start` is running, then send devs the `https://<random>.trycloudflare.com` address it prints.
+
+Also set `TRUST_PROXY=true` in `.env` and restart the server, so each visitor gets their own rate limit. That's safe only because the server listens on loopback.
+
+**Permanent address:** you need a free Cloudflare account and a domain added to it. Then run:
+
+```powershell
+cloudflared tunnel login
+cloudflared tunnel create doghouse
+cloudflared tunnel route dns doghouse play.example.com
+cloudflared tunnel run --url http://127.0.0.1:25565 doghouse
+```
+
+After that, set `PUBLIC_ORIGIN=http://localhost:25565,https://play.example.com` and `COOKIE_SECURE=true`.
+
+Anyone with the link can open the site, and payments run in sandbox mode with free credits. To work on the code, devs clone this repo and run their own copy (see *Develop*).
 
 ## Develop
 

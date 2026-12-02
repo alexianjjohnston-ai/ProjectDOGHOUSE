@@ -85,6 +85,11 @@ test('security: CSRF token and Origin are enforced; anonymous cannot bet', async
   assert.equal(noCsrf.statusCode, 403);
   const evil = await call(c, 'POST', '/api/wallet/deposit', { amount: '10' }, { origin: 'https://evil.example' });
   assert.equal(evil.statusCode, 403);
+  // Same-origin requests through a tunnel hostname are allowed; mismatched host is not.
+  const tunnel = await call(c, 'POST', '/api/wallet/deposit', { amount: '10' }, { origin: 'https://abc.trycloudflare.com', host: 'abc.trycloudflare.com' });
+  assert.equal(tunnel.statusCode, 200, tunnel.body);
+  const spoof = await call(c, 'POST', '/api/wallet/deposit', { amount: '10' }, { origin: 'https://evil.example', host: 'abc.trycloudflare.com' });
+  assert.equal(spoof.statusCode, 403);
   const anon = await call(null, 'POST', '/api/games/dice/bet', { amount: '1', params: { target: 50, direction: 'under' } });
   assert.equal(anon.statusCode, 401);
   const res = await app.inject({ method: 'GET', url: '/api/health' });

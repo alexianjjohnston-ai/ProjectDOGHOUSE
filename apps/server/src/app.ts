@@ -53,6 +53,15 @@ export function requireAdmin(req: FastifyRequest): SessionUser {
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+function sameOrigin(origin: string, host: string | undefined): boolean {
+  if (!host) return false;
+  try {
+    return new URL(origin).host.toLowerCase() === host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);
   const bb = Buffer.from(b);
@@ -117,7 +126,10 @@ export async function buildApp(config: Config, db: Db) {
     }
     if (!SAFE_METHODS.has(req.method) && req.url.startsWith('/api/')) {
       const origin = req.headers.origin;
-      if (origin && !config.PUBLIC_ORIGIN.includes(origin)) throw forbidden('Cross-origin request blocked.', 'bad_origin');
+      // Allowed: a configured origin, or same-origin (Origin host equals the Host the request was
+      // sent to, e.g. a tunnel URL). A cross-site page can't make the browser send a matching pair.
+      if (origin && !config.PUBLIC_ORIGIN.includes(origin) && !sameOrigin(origin, req.headers.host))
+        throw forbidden('Cross-origin request blocked.', 'bad_origin');
       if (req.user) {
         const header = req.headers['x-csrf-token'];
         if (typeof header !== 'string' || !safeEqual(header, req.user.csrfToken)) throw forbidden('Invalid CSRF token.', 'bad_csrf');
