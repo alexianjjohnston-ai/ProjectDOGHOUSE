@@ -1,6 +1,6 @@
 # ProjectDOGHOUSE
 
-A casino platform base: provably fair house games, 100 original slots, a double-entry wallet built so a payment provider can be plugged in, responsible-gaming controls and an admin back office. It runs on Windows, pulled straight from this repo.
+A casino platform base: provably fair house games, 100 original slots, a double-entry wallet built so a payment provider can be plugged in, responsible-gaming controls and an admin back office. The team edits it here; the live site runs on the owner's PC.
 
 The site's working brand is **Kennel**; change it in [`apps/web/src/brand.ts`](apps/web/src/brand.ts).
 
@@ -41,64 +41,34 @@ The site's working brand is **Kennel**; change it in [`apps/web/src/brand.ts`](a
 
 **Admin** (`/admin`). Approve or reject withdrawals (a rejection refunds the player), review KYC, see 30-day GGR and actual RTP per game, and read the audit log.
 
-## Run it on Windows
+## How the team works
 
-```powershell
-winget install OpenJS.NodeJS.LTS PostgreSQL.PostgreSQL.17 Git.Git
-git clone https://github.com/alexianjjohnston-ai/ProjectDOGHOUSE.git
-cd ProjectDOGHOUSE
-powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
-npm start
-```
+This repository is where the team edits the site. The live site runs only on the owner's PC, and nobody else hosts or deploys it.
 
-Then open http://localhost:25565.
+1. Make a branch for your change:
+   ```powershell
+   git switch -c my-change
+   ```
+2. Edit, then run the checks (they need Node.js 22+ only):
+   ```powershell
+   npm install
+   npm run typecheck
+   npm test --workspace packages/shared
+   ```
+3. Push the branch and open a pull request on GitHub.
+4. The owner reviews and merges it into `main`, then updates the live site.
 
-- **Become admin:** register on the site, then run `npm run cli --workspace apps/server -- make-admin <username>`.
-- **Start at boot:** in an elevated PowerShell, run `scripts\install-task.ps1`. This registers a scheduled task that restarts the server if it crashes.
-- **Update from GitHub:** run `scripts\update.ps1`. It pulls, installs, builds, migrates and restarts.
+To try the latest build, use the link the owner shares.
 
-The server listens on `127.0.0.1` only. To let other people reach it, see *Share with other devs* below.
+### Common edits
 
-## Share with other devs (Cloudflare Tunnel, free)
+- **Add or change a slot:** edit `THEMES` in [`catalog.ts`](packages/shared/src/slots/catalog.ts), then run `npm run calibrate` and commit the updated `calibration.ts`.
+- **Change the look:** most of it is in [`styles.css`](apps/web/src/styles.css); the site name is in [`brand.ts`](apps/web/src/brand.ts).
+- **Pages:** [`apps/web/src/pages`](apps/web/src/pages). **House games:** [`OriginalGames.tsx`](apps/web/src/games/OriginalGames.tsx) (UI) and [`originals.ts`](packages/shared/src/games/originals.ts) (maths).
+- **Payments:** implement `PaymentProvider` in [`payments.ts`](apps/server/src/lib/payments.ts).
 
-The site runs on the host PC and Cloudflare gives it a public `https://` address. The server stays on `127.0.0.1`, and no router ports need opening.
+Server and database changes are tested on the host PC before they go live.
 
-**Quick share** (no account needed; the address changes on every run):
+Hosting instructions for the owner are in [HOSTING.md](HOSTING.md).
 
-```powershell
-winget install Cloudflare.cloudflared
-npm start
-powershell -ExecutionPolicy Bypass -File scripts\share.ps1
-```
-
-Run `share.ps1` in a second window while `npm start` is running, then send devs the `https://<random>.trycloudflare.com` address it prints.
-
-Also set `TRUST_PROXY=true` in `.env` and restart the server, so each visitor gets their own rate limit. That's safe only because the server listens on loopback.
-
-**Permanent address:** you need a free Cloudflare account and a domain added to it. Then run:
-
-```powershell
-cloudflared tunnel login
-cloudflared tunnel create doghouse
-cloudflared tunnel route dns doghouse play.example.com
-cloudflared tunnel run --url http://127.0.0.1:25565 doghouse
-```
-
-After that, set `PUBLIC_ORIGIN=http://localhost:25565,https://play.example.com` and `COOKIE_SECURE=true`.
-
-Anyone with the link can open the site, and payments run in sandbox mode with free credits. To work on the code, devs clone this repo and run their own copy (see *Develop*).
-
-## Develop
-
-```powershell
-npm install
-npm run dev:server   # API on :25565 with reload
-npm run dev:web      # Vite on :5173, proxies /api
-npm test             # shared maths + API tests (needs TEST_DATABASE_URL)
-npm run typecheck
-npm run calibrate    # re-run after changing any slot
-```
-
-Add a slot by adding a line to `THEMES` in [`catalog.ts`](packages/shared/src/slots/catalog.ts), then run `npm run calibrate`.
-
-Add a payment provider by implementing `PaymentProvider` in [`payments.ts`](apps/server/src/lib/payments.ts). Deposits then complete through the provider's signed webhook rather than instantly.
+This code is private and proprietary; see [LICENSE](LICENSE).

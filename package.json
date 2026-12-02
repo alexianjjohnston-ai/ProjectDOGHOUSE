@@ -1,6 +1,7 @@
 {
   "name": "project-doghouse",
   "private": true,
+  "license": "UNLICENSED",
   "version": "0.1.0",
   "workspaces": ["packages/shared", "apps/server", "apps/web"],
   "engines": { "node": ">=22" },
